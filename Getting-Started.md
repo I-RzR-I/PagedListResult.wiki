@@ -7,16 +7,22 @@ This page walks you from `dotnet add package` to a working paged endpoint in a f
 For most projects you only need the top-level package, which transitively brings in the data models and the expression builders:
 
 ```powershell
-Install-Package PagedListResult
+Install-Package RzR.ResultMessage.Pagination.Abstractions
+
+Install-Package RzR.ResultMessage.Pagination.Core
+
+Install-Package RzR.ResultMessage.Pagination.EntityFrameworkCore
+
+Install-Package RzR.ResultMessage.Pagination.AspNetCore
 ```
 
 If you also want the ASP.NET Core integration (controllers, model binders, minimal-API helpers, headers, OpenAPI conventions), add the Web integration package as well. Its assembly is `RzR.ResultMessage.Pagination.AspNetCore` and it requires the matching framework target.
 
 | You only need... | Install |
 |------------------|---------|
-| The DTO contract shared with a client | `PagedListResult.DataModels` |
-| The `IQueryable<T>` extensions on top of EF Core | `PagedListResult` |
-| Everything plus the ASP.NET Core glue | `PagedListResult` and `PagedListResult.Web` |
+| The DTO contract shared with a client | `RzR.ResultMessage.Pagination.Abstractions` |
+| The `IQueryable<T>` extensions on top of EF Core | `RzR.ResultMessage.Pagination.EntityFrameworkCore` |
+| Everything plus the ASP.NET Core glue | `RzR.ResultMessage.Pagination.EntityFrameworkCore` and `RzR.ResultMessage.Pagination.AspNetCore` |
 
 ## 2. Page an `IQueryable<T>` (no web framework involved)
 
