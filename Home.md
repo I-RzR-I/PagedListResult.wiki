@@ -56,6 +56,8 @@ PagedListResult does all of that for you, while staying small and predictable. Y
 +---------------------------------------------------------------------------+
 ```
 
+> **Dual-host query wrappers (v5+):** `PagedQuery<T>` and `PagedQueryWithFilters<T>` (namespace `RzR.ResultMessage.Pagination.AspNetCore.Query`, renamed from `...MinimalApi` in v5) bind in **both** MVC — as `[FromPagedQuery]` action parameters — and Minimal API, via `BindAsync`. See [MVC Integration](MVC-Integration) and [Minimal API Integration](Minimal-API-Integration).
+
 ## Wiki map
 
 The wiki is grouped into four areas. Use the sidebar to navigate, or pick the most relevant entry below.

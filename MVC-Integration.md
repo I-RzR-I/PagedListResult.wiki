@@ -4,7 +4,7 @@ This page covers the controller-side surface of `PagedListResult.Web`. For the m
 
 ## `BaseApiPagedResultController`
 
-A convenience base class that derives from `AggregatedGenericResultMessage.Web.ResultBaseApiController`. Inheriting from it gives you four helpers:
+A convenience base class that derives from `RzR.ResultMessage.Web.ResultBaseApiController`. Inheriting from it gives you four helpers:
 
 | Method | Behavior |
 |--------|----------|
@@ -86,6 +86,32 @@ public async Task<IActionResult> Search(
 
 `PagedRequestModelBinder` writes per-row binding errors as `filter[i]` keys in `ModelStateDictionary` (where `i` is the zero-based index of the offending filter in the query string). Returning `ValidationProblem(ModelState)` produces the standard ASP.NET Core 400 ProblemDetails response carrying those error keys.
 
+### Using `PagedQuery<T>` / `PagedQueryWithFilters<T>` in MVC
+
+As of v5, the minimal-API query wrappers `PagedQuery<T>` and `PagedQueryWithFilters<T>` (namespace `RzR.ResultMessage.Pagination.AspNetCore.Query`) are dual-host. Alongside their `BindAsync(HttpContext)` support for minimal APIs (see [Minimal API Integration](Minimal-API-Integration)), they can now also be bound as an MVC action parameter decorated with `[FromPagedQuery]`. Both types implement `IPagedQueryValidation`, which exposes `IsValid` and `Errors`.
+
+For most MVC controllers, keep using the plain `PagedRequest` / `PageRequestWithFilters` types shown above — per the types' own XML docs this remains the preferred MVC parameter shape, and it plays best with `[ApiController]`'s automatic `ModelState` validation and 400 response.
+
+The wrapper is a niche option for controllers **without** `[ApiController]` (no automatic 400 on an invalid `ModelState`), where you want to inspect `request.IsValid` / `request.Errors` yourself instead of relying on `ModelState`:
+
+```csharp
+[HttpGet("paged")]
+public async Task<IActionResult> Paged(
+    [FromPagedQuery(typeof(Product))] PagedQueryWithFilters<Product> request,
+    CancellationToken ct)
+{
+    if (!request.IsValid)
+        return ValidationProblem(
+            new ValidationProblemDetails(
+                request.Errors.ToDictionary(e => e.Key, e => new[] { e.Value })));
+
+    var paged = await _db.Products.AsNoTracking()
+        .GetPagedWithFiltersAsync(request, cancellationToken: ct);
+
+    return PagedOkResult(paged);
+}
+```
+
 ## How the binder is registered
 
 `AddPagedListResultWeb` configures `MvcOptions` with three additions:
@@ -131,7 +157,7 @@ builder.Services.AddPagedListResultWeb(o =>
 });
 ```
 
-The mapper is used by `IProblemDetailsResultFactory.AsProblemDetails(...)` from the upstream `AggregatedGenericResultMessage.Web` package.
+The mapper is used by `IProblemDetailsResultFactory.AsProblemDetails(...)` from the upstream `RzR.ResultMessage.Web` package.
 
 ## Common pitfalls
 

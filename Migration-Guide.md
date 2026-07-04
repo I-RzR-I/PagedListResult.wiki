@@ -90,7 +90,7 @@ The old method names are kept as `[Obsolete]` shims for one release. Update your
 
 ### Minimal-API helper change
 
-Earlier preview drops of the Web integration recommended `Results.Ok(IPagedResult)` directly. With the upstream `AggregatedGenericResultMessage.Web` adapter (`ResultToHttpResult.ToHttpResult<T>`) only the `Response` collection is serialized, dropping the paging metadata.
+Earlier preview drops of the Web integration recommended `Results.Ok(IPagedResult)` directly. With the upstream `AggregatedGenericResultMessage.Web` (now `RzR.ResultMessage.Web`) adapter (`ResultToHttpResult.ToHttpResult<T>`) only the `Response` collection is serialized, dropping the paging metadata.
 
 The fix is to call the dedicated `ToPagedHttpResult` helper:
 
@@ -116,7 +116,7 @@ If the headers are missing on a minimal-API endpoint, this is the most common ca
 
 ### Type-name collision: `IResult`
 
-ASP.NET Core defines `Microsoft.AspNetCore.Http.IResult`. The pagination library uses `RzR.ResultMessage.Abstractions.IResult` (re-exported through `AggregatedGenericResultMessage`). The two collide whenever you `using` both namespaces.
+ASP.NET Core defines `Microsoft.AspNetCore.Http.IResult`. The pagination library uses `RzR.ResultMessage.Abstractions.IResult` (re-exported through `AggregatedGenericResultMessage`, now `RzR.ResultMessage`). The two collide whenever you `using` both namespaces.
 
 In `PagedListResult.Web` the collision is solved internally with the alias `LibResult = RzR.ResultMessage.Abstractions.IResult`. In your own code prefer one of:
 
@@ -126,6 +126,36 @@ using LibResult = RzR.ResultMessage.Abstractions.IResult;
 ```
 
 C# `using` aliases do not apply to closed generic types, so `IResult<T>` always needs a fully-qualified reference (or an explicit alias for the closed form).
+
+## v4.x to v5.x
+
+### Breaking change: namespace rename for the query wrappers
+
+`PagedQuery<T>` and `PagedQueryWithFilters<T>` moved from `RzR.ResultMessage.Pagination.AspNetCore.MinimalApi` to `RzR.ResultMessage.Pagination.AspNetCore.Query`.
+
+#### Namespace update steps
+
+1. Find and replace `using RzR.ResultMessage.Pagination.AspNetCore.MinimalApi;` with `using RzR.ResultMessage.Pagination.AspNetCore.Query;` across your codebase.
+2. No other code changes are required — the types themselves did not change shape, only the namespace.
+
+### New capability: `PagedQuery<T>` / `PagedQueryWithFilters<T>` now bind in MVC too
+
+The wrappers are now dual-host. In addition to their existing `BindAsync(HttpContext)` support for minimal APIs, they can be used directly as an MVC action parameter decorated with `[FromPagedQuery]`, backed by the new `IPagedQueryValidation` interface (`RzR.ResultMessage.Pagination.AspNetCore.Abstractions`), which exposes `IsValid` and an `IDictionary<string, string> Errors`.
+
+This is a niche option, not a replacement for the plain `PagedRequest` / `PageRequestWithFilters` parameter types, which remain preferred for MVC controllers — especially ones decorated with `[ApiController]`, which already gives you automatic `ModelState` validation and a 400 response. The wrapper is useful on a controller **without** `[ApiController]`, where you want to inspect `request.IsValid` / `request.Errors` yourself. See [MVC Integration](MVC-Integration) for the full pattern.
+
+### Package renames
+
+| Before | After |
+|--------|-------|
+| `AggregatedGenericResultMessage` | `RzR.ResultMessage` |
+| `AggregatedGenericResultMessage.Web` | `RzR.ResultMessage.Web` |
+
+These are relevant even if you never reference them directly — they are pulled in transitively, for example to implement `IProblemDetailsResultFactory`. Update any explicit package references and `using` directives to the new names.
+
+### Assembly version
+
+The assembly version moved from `4.0.0.7837` to `5.0.0.8548`. See the `v5.0.0.8548` entry in `docs/CHANGELOG.md` for the full list of changes.
 
 ## Defaults reference
 

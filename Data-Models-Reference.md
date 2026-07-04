@@ -2,7 +2,7 @@
 
 This page is the field-by-field reference for the request and response models exposed by the `PagedListResult.DataModels` package (assembly `RzR.ResultMessage.Pagination.Abstractions`). Every other layer of the library, from the EF Core extensions to the ASP.NET Core binders, is built on top of these shapes.
 
-All types live under `RzR.ResultMessage.Pagination.Abstractions.*`. The package targets `netstandard2.0` and has no runtime dependencies beyond the standard library and `AggregatedGenericResultMessage`.
+All types live under `RzR.ResultMessage.Pagination.Abstractions.*`. The package targets `netstandard2.0` and has no runtime dependencies beyond the standard library and `RzR.ResultMessage`.
 
 ## Request models
 
@@ -111,7 +111,7 @@ Constructors: parameterless, single-string, and full triple `(string, bool, bool
 
 ### `PagedResult<TSource>`
 
-Generic envelope returned by every paged operation. It extends `Result<IList<TSource>>` from `AggregatedGenericResultMessage` and implements `IPagedResult<TSource>`.
+Generic envelope returned by every paged operation. It extends `Result<IList<TSource>>` from `RzR.ResultMessage` and implements `IPagedResult<TSource>`.
 
 | Property | Type | Description |
 |----------|------|-------------|

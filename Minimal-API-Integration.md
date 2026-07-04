@@ -2,13 +2,15 @@
 
 The minimal-API integration is gated by `#if NET7_0_OR_GREATER`. If you target `net7.0`, `net8.0` or `net9.0`, the `PagedListResult.Web` package gives you a complete, idiomatic minimal-API surface that mirrors the MVC pipeline.
 
+> The types on this page live in the `RzR.ResultMessage.Pagination.AspNetCore.Query` namespace. This namespace was renamed in v5 (previously `RzR.ResultMessage.Pagination.AspNetCore.MinimalApi`) — see [Migration Guide](Migration-Guide) if you are upgrading.
+
 ## Overview
 
 | Component | Purpose |
 |-----------|---------|
 | `PagedQuery<TEntity>` | Bindable wrapper that extends `PagedRequest` and accepts the same query string the MVC binder accepts. |
 | `PagedQueryWithFilters<TEntity>` | Bindable wrapper that extends `PageRequestWithFilters` (adds `Filters`). |
-| `MinimalApiQueryBinder.Bind<TEntity>(target, ctx)` | Shared binding logic; reused by both wrappers. |
+| `MinimalApiQueryBinder.Bind<TEntity>(target, ctx)` | Shared binding logic; reused by both wrappers. **Internal implementation detail** — the type is `internal` and is not intended to be called directly. |
 | `PagedResultEndpointFilter` | `IEndpointFilter` that emits the standard pagination headers. |
 | `WithPagedResult()` / `AddPagedResultEndpointFilter<TBuilder>()` | Attach the endpoint filter. |
 | `ToPagedHttpResult(this IPagedResult<T>, HttpContext?)` | Adapt the paged envelope to a minimal-API `IResult`. |
@@ -38,9 +40,13 @@ Both wrappers expose:
 | Member | Type | Description |
 |--------|------|-------------|
 | `IsValid` | `bool` | `true` when `Errors` is empty. |
-| `Errors` | `IReadOnlyDictionary<string, string>` | Per-key binding error messages. Same `filter[i]` convention as the MVC binder. |
+| `Errors` | `IDictionary<string, string>` | Per-key binding error messages, keyed case-insensitively. Same `filter[i]` convention as the MVC binder. |
 
-Internally `BindAsync` resolves `PagedListResultWebOptions` and the `IPageableMetadataRegistry` from `HttpContext.RequestServices`, looks up the `PageableMetadata` registered for `TEntity`, and calls `MinimalApiQueryBinder.Bind<TEntity>(this, ctx)`. The wrapper is always returned (never `null`) so the endpoint can decide whether to fail with `ValidationProblem` or proceed.
+Both members come from `IPagedQueryValidation` (`RzR.ResultMessage.Pagination.AspNetCore.Abstractions`), the shared abstraction both wrappers implement.
+
+**Also usable in MVC.** As of v5 these same wrapper types can be bound as an MVC action parameter via `[FromPagedQuery]`. `IPagedQueryValidation` is what makes `IsValid` / `Errors` behave identically in both hosts. See [MVC Integration](MVC-Integration) for the pattern and when to prefer it over the plain `PagedRequest` types.
+
+Internally `BindAsync` resolves `PagedListResultWebOptions` and the `IPageableMetadataRegistry` from `HttpContext.RequestServices`, looks up the `PageableMetadata` registered for `TEntity`, and calls the internal `MinimalApiQueryBinder.Bind<TEntity>(this, ctx)` (not a public API — shown here only to explain the binding flow). The wrapper is always returned (never `null`) so the endpoint can decide whether to fail with `ValidationProblem` or proceed.
 
 ## `WithPagedResult()` and `AddPagedResultEndpointFilter<TBuilder>()`
 

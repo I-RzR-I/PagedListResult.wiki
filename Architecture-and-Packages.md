@@ -27,7 +27,7 @@ Pure DTOs. The package contains no logic at all, only:
 
 - Request models: `PagedRequest`, `PageRequestWithFilters`, `DataFilter`, `DataFilterValue`, `DataFilterDependence`, `DataOrderDefinition`, `DataSearchDefinition`, `DataPredefinedFilterDefinition`, `DefaultPrimaryKeyDefinition`.
 - Result models: `PagedResult<T>`, `PagedExecDetailsResult`.
-- Abstractions: `IPagedResult<TSource>` (extends `IResult<IList<TSource>>` from `AggregatedGenericResultMessage`).
+- Abstractions: `IPagedResult<TSource>` (extends `IResult<IList<TSource>>` from `RzR.ResultMessage`).
 - Enums: `FilterType`, `FilterConditionType`, `OrderDirection`.
 
 The package is `netstandard2.0`, so it can be consumed by .NET Framework, Mono, Xamarin or any .NET 5+ target. Use it when you only need to share the contract with a client (Blazor WASM, Angular client generated from OpenAPI, JS/TS SPA with hand-written types, etc.) without dragging EF Core or ASP.NET Core along.
@@ -69,7 +69,7 @@ The package's only third-party runtime dependency is `Microsoft.EntityFrameworkC
 The ASP.NET Core integration. It is structured around four service surfaces:
 
 1. **Configuration** (`AddPagedListResultWeb`, `AddPagedListResultApiExplorer`, `WithPagedResult` / `AddPagedResultEndpointFilter`).
-2. **Bindings** (the `[FromPagedQuery]` attribute, the `PagedRequestModelBinderProvider`, and the minimal-API `PagedQuery<T>` / `PagedQueryWithFilters<T>` wrappers).
+2. **Bindings** (the `[FromPagedQuery]` attribute, the `PagedRequestModelBinderProvider`, and the dual-host `PagedQuery<T>` / `PagedQueryWithFilters<T>` wrappers in `RzR.ResultMessage.Pagination.AspNetCore.Query` — they bind in MVC via `[FromPagedQuery]` and in Minimal API via `BindAsync`).
 3. **Response shaping** (`PagedResultActionFilter`, `PagedResultEndpointFilter`, `PagedResponseHeaderWriter`, `PagedResultsHttpExtensions.ToPagedHttpResult`, `BaseApiPagedResultController`).
 4. **Discoverability** (`PagedResultApplicationModelConvention` for OpenAPI/Swagger, the `PageableMetadata` allow-list and its registry).
 
@@ -79,14 +79,14 @@ Minimal-API features (`PagedQuery<T>`, `PagedQueryWithFilters<T>`, `PagedResultE
 
 | Folder | Contents |
 |--------|----------|
-| `Abstractions/` | `IPageableMetadataRegistry`. |
+| `Abstractions/` | `IPageableMetadataRegistry`, `IPagedQueryValidation`. |
 | `Attributes/` | `[FromPagedQuery]` model-binding attribute. |
 | `Builders/` | `PagedListResultBuilder` (returned by `AddPagedListResultWeb`) and `PageableMetadataBuilder<T>` (returned by `ConfigurePageable<T>`). |
 | `Configuration/` | `PagedListResultServiceCollectionExtensions`, `PagedListResultMvcBuilderExtensions`, `PagedResultEndpointRouteExtensions`, `PagedResultApplicationModelConvention`. |
 | `Extensions/` | `PagedResultsHttpExtensions.ToPagedHttpResult` (minimal-API success/failure adapter). |
 | `Filters/` | `PagedResultActionFilter` (MVC) and `PagedResultEndpointFilter` (minimal API). |
 | `Helpers/` | `PagedQueryKeys`, `PagedRequestQueryParser`, `PagedResponseHeaderWriter`, `MinimalApiQueryBinder`. |
-| `MinimalApi/` | `PagedQuery<TEntity>`, `PagedQueryWithFilters<TEntity>`. |
+| `Query/` | `PagedQuery<TEntity>`, `PagedQueryWithFilters<TEntity>` — dual-host: bind via `BindAsync` in Minimal API and via `[FromPagedQuery]` in MVC. |
 | `ModelBinding/` | `PagedRequestModelBinder`, `PagedRequestModelBinderProvider`. |
 | `Models/` | `PageableMetadata`, `PagedListResultWebOptions`, `PagedAccessors`, `PagedParseResult`. |
 | `Registries/` | `PageableMetadataRegistry` (default singleton implementation). |
@@ -96,8 +96,8 @@ Minimal-API features (`PagedQuery<T>`, `PagedQueryWithFilters<T>`, `PagedResultE
 
 The non-trivial third-party packages used at runtime are:
 
-- `AggregatedGenericResultMessage` — provides `Result<T>` / `IResult<T>` and the message envelope, which `PagedResult<T>` extends.
-- `AggregatedGenericResultMessage.Web` — provides `ResultBaseApiController`, the `IProblemDetailsResultFactory` and the minimal-API `ResultToHttpResult.ToHttpResult` adapter that `ToPagedHttpResult` builds upon.
+- `RzR.ResultMessage` — provides `Result<T>` / `IResult<T>` and the message envelope, which `PagedResult<T>` extends.
+- `RzR.ResultMessage.Web` — provides `ResultBaseApiController`, the `IProblemDetailsResultFactory` and the minimal-API `ResultToHttpResult.ToHttpResult` adapter that `ToPagedHttpResult` builds upon.
 - `Microsoft.EntityFrameworkCore` — used by the EF Core extensions for `ToListAsync` and DbContext probing.
 
 There are no analyzers, source generators, runtime IL emitters or proxies. All reflection is small, scoped and cached at static initialization.

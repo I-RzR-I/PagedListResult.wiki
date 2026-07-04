@@ -124,7 +124,7 @@ That single call wires the model binder, the response-header filter, the per-typ
 
 ## 5. Minimal API endpoint (.NET 7 and newer)
 
-The minimal-API surface mirrors the MVC pipeline through dedicated bindable wrappers:
+The minimal-API surface mirrors the MVC pipeline through dedicated bindable wrappers. `PagedQuery<T>` and `PagedQueryWithFilters<T>` live in `RzR.ResultMessage.Pagination.AspNetCore.Query` (renamed from `...MinimalApi` in v5) and, as of v5, also bind in MVC when used as `[FromPagedQuery]` action parameters — see [MVC Integration](MVC-Integration).
 
 ```csharp
 app.MapGet("/products",

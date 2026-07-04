@@ -222,3 +222,38 @@ app.MapGet("/_diag/pageable",
 ```
 
 Useful for integration tests and for documenting your API to consumers without browsing the source code.
+
+## 11. MVC allow-listed GET using `PagedQueryWithFilters<T>`
+
+As of v5, the query wrappers `PagedQuery<T>` / `PagedQueryWithFilters<T>` (namespace `RzR.ResultMessage.Pagination.AspNetCore.Query`) are dual-host: besides self-binding in Minimal API, they also bind in MVC when used as `[FromPagedQuery]` action parameters. Because they implement `IPagedQueryValidation`, you can inspect `request.IsValid` / `request.Errors` directly on the bound instance — handy on a controller that is *not* decorated with `[ApiController]` (and therefore has no automatic 400 on invalid model state).
+
+```csharp
+// Program.cs
+builder.Services
+    .AddPagedListResultWeb()
+    .ConfigurePageable<Product>(p =>
+    {
+        p.AllowSort("Id", "Name", "Price", "CreatedOn");
+        p.AllowFilter("Status", "Price", "CreatedOn");
+        p.AllowSearch("Name", "Description");
+    });
+
+// Controller
+[HttpGet("paged")]
+public async Task<IActionResult> Paged(
+    [FromPagedQuery(typeof(Product))] PagedQueryWithFilters<Product> request,
+    CancellationToken ct)
+{
+    if (!request.IsValid)
+        return ValidationProblem(
+            new ValidationProblemDetails(
+                request.Errors.ToDictionary(e => e.Key, e => new[] { e.Value })));
+
+    var paged = await _db.Products.AsNoTracking()
+        .GetPagedWithFiltersAsync(request, cancellationToken: ct);
+
+    return PagedOkResult(paged);
+}
+```
+
+Prefer the plain `PageRequestWithFilters` parameter (Recipe 3) under `[ApiController]`, where invalid binding already yields an automatic 400. Reach for the `PagedQueryWithFilters<T>` wrapper when you want to own the validation branch yourself — the same wrapper type then works unchanged in a Minimal API endpoint (Recipe 4).

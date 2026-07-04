@@ -13,7 +13,7 @@ This page is the high-level map of the integration. Each component links to its 
 | `BaseApiPagedResultController` | Base controller class | Inherit from it instead of `ControllerBase`. |
 | `PagedOkResult<T>` / `PagedXmlResult<T>` | Action result helpers | Return them from controller actions. |
 | `[FromPagedQuery]` | Action-parameter attribute | Signal that a `PagedRequest` should be bound from the query string. |
-| `PagedQuery<T>` / `PagedQueryWithFilters<T>` | Minimal-API parameters | Accept them directly in an endpoint delegate (.NET 7+). |
+| `PagedQuery<T>` / `PagedQueryWithFilters<T>` | Dual-host query wrappers | Accept them directly in a Minimal API endpoint delegate, or as `[FromPagedQuery]` MVC action parameters (.NET 7+). Namespace `RzR.ResultMessage.Pagination.AspNetCore.Query`. |
 | `WithPagedResult()` | `IEndpointConventionBuilder` extension | Register the endpoint filter that emits headers (.NET 7+). |
 | `ToPagedHttpResult(...)` | `IPagedResult<T>` extension | Build the minimal-API `IResult` that preserves the envelope on success and routes failures through ProblemDetails (.NET 7+). |
 | `PagedListResultBuilder.ConfigurePageable<T>(...)` | Fluent registration | Restrict which properties may be sorted/filtered/searched per entity type. |
@@ -72,12 +72,12 @@ See [Configuration and Options](Configuration-and-Options) for the full options 
 
 See [MVC Integration](MVC-Integration) and [Query String Syntax](Query-String-Syntax).
 
-### Minimal-API binding (.NET 7+)
+### Query wrappers: dual-host binding (.NET 7+)
 
-- `PagedQuery<TEntity>` and `PagedQueryWithFilters<TEntity>` are bindable wrappers that expose `BindAsync(HttpContext)`. Both expose `IsValid`/`Errors` populated by `MinimalApiQueryBinder.Bind<TEntity>`.
-- `MinimalApiQueryBinder` is the minimal-API counterpart of the MVC binder.
+- `PagedQuery<TEntity>` and `PagedQueryWithFilters<TEntity>` (namespace `RzR.ResultMessage.Pagination.AspNetCore.Query`, renamed from `...MinimalApi` in v5) are dual-host bindable wrappers. In Minimal API they self-bind via `BindAsync(HttpContext)`; in MVC they bind when used as `[FromPagedQuery]` action parameters. Both implement the shared `IPagedQueryValidation` abstraction, which exposes `IsValid`/`Errors` consistently in either host.
+- Internally, the Minimal-API path uses `MinimalApiQueryBinder` (an `internal` implementation detail, the counterpart of the MVC `PagedRequestModelBinder`) — it is not part of the public surface.
 
-See [Minimal API Integration](Minimal-API-Integration).
+See [Minimal API Integration](Minimal-API-Integration) and [MVC Integration](MVC-Integration).
 
 ### Response shaping
 

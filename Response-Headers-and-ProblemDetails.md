@@ -75,7 +75,7 @@ For minimal-API endpoints, you must return `paged.ToPagedHttpResult(ctx)` (or `R
 
 ## Failure body (RFC 9457 ProblemDetails)
 
-When the result envelope reports failure (`IsSuccess == false`) or the request fails validation, the response body is `application/problem+json` produced by the upstream `AggregatedGenericResultMessage.Web.IProblemDetailsResultFactory`:
+When the result envelope reports failure (`IsSuccess == false`) or the request fails validation, the response body is `application/problem+json` produced by the upstream `RzR.ResultMessage.Web.IProblemDetailsResultFactory`:
 
 ```jsonc
 {
